@@ -6,6 +6,13 @@
 const axios = require('axios');
 require('dotenv').config();
 
+function throwIfServiceDiscontinued(error) {
+    const response = error.response;
+    if (response?.status === 410 && response.data?.code === 'service_discontinued') {
+        throw new Error('TwitterAPI.io cerró el servicio (HTTP 410). No se pudieron consultar los tweets.');
+    }
+}
+
 class TwitterScraper {
     constructor() {
         this.apiKey = process.env.TWITTERAPI_KEY;
@@ -148,6 +155,7 @@ class TwitterScraper {
             return this.processTweets(data.tweets);
 
         } catch (error) {
+            throwIfServiceDiscontinued(error);
             console.error('❌ Error obteniendo múltiples tweets:', error.message);
             if (error.response) {
                 console.error('📊 Status:', error.response.status);
@@ -203,6 +211,7 @@ class TwitterScraper {
             return this.processTweets(filteredTweets);
 
         } catch (error) {
+            throwIfServiceDiscontinued(error);
             console.error(`❌ Error en scraping de últimas ${hours}h:`, error.message);
             if (error.response) {
                 console.error('📊 Status:', error.response.status);
